@@ -1,5 +1,79 @@
 # reolink-tracker
 
+**English** | [한국어](#한국어)
+
+Turn RTSP cameras into a people sensor for interactive installations.
+
+reolink-tracker reads one or more Reolink camera streams, detects and tracks people with YOLO26 and BoT-SORT, merges the cameras into one shared floor space, and sends each person's position over OSC. It was made for TouchDesigner, Max, Unity and other tools that can receive OSC, and it was tuned on site for a long, corridor-shaped floor projection.
+
+```text
+RTSP cameras -> person detection and tracking -> shared floor coordinates -> OSC -> your visuals and sound
+```
+
+## What it does
+
+- **Several cameras, one space.** Each camera is calibrated to the same projection, so positions from different cameras can be compared directly.
+- **Stable person IDs.** A person who walks from one camera's area into the next is designed to keep the same ID.
+- **Fewer false visitors.** Size, shape, confidence and repeat checks help stop bags, shadows and one-frame detections from becoming people.
+- **Interaction zones.** Draw rectangles on the projection and receive enter, leave, dwell time and count events.
+- **On-site tools.** A preview window for calibration, and an optional macOS app for setup, start and stop, and logs.
+
+## Quick start
+
+Python 3.11 or 3.12 is recommended.
+
+```bash
+git clone https://github.com/0dot77/reolink-tracker.git
+cd reolink-tracker
+uv venv -p python3.12
+source .venv/bin/activate
+uv pip install -r requirements.txt
+cp config.example.yaml config.yaml
+```
+
+Edit `config.yaml`: set the camera URLs, the OSC host and port, and `device` (`mps`, `cuda` or `cpu`). It can contain camera passwords, so do not commit it.
+
+```bash
+python tracker.py          # send OSC only
+python tracker.py --show   # open the preview and calibration window, press q to quit
+```
+
+The model weights are downloaded on the first run.
+
+## OSC output
+
+The default port is `7000`. With the default settings, each projection sends:
+
+| Address | Arguments |
+|---|---|
+| `/proj/<id>/active` | `[gid, ...]` |
+| `/proj/<id>/xy` | `[gid, x, y, ...]` in projection pixels, or 0 to 1 if no pixel size is set |
+| `/proj/<id>/uv` | `[gid, u, v, ...]`, always 0 to 1 |
+| `/proj/<id>/person_zones` | `[gid, zone_code, ...]` |
+| `/proj/<id>/persons/count` | number of people |
+
+`gid` is the person ID shared by all cameras. `(0, 0)` is the top left of the projection.
+
+The Korean section below covers calibration, preview keys, filters and the full OSC schema.
+
+## Privacy
+
+This tool processes live video of people. Tell visitors about the cameras and follow the privacy rules that apply at your site.
+
+## License
+
+Copyright (C) 2026 Taeyang Yoo (0dot77)
+
+Released under the [GNU Affero General Public License v3.0](LICENSE). This project uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is available under AGPL-3.0 or a separate commercial license from Ultralytics.
+
+This project also builds on BoT-SORT, ByteTrack, OpenCV, python-osc, Tauri and other open-source work. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for credits and licenses.
+
+This is an independent project. It is not affiliated with or endorsed by Reolink or Ultralytics.
+
+---
+
+# 한국어
+
 Reolink 카메라 여러 대의 RTSP 스트림을 받아 YOLO26 사람 감지 + BoT-SORT 트래킹을 수행하고 OSC로 좌표를 내보내는 도구입니다. TouchDesigner, Max, Unity 같은 인터랙티브 설치 작업에서 낮은 지연 시간으로 사람 위치를 쓰기 위해 만들었습니다. 더 빠른 대안으로 ByteTrack도 선택할 수 있습니다.
 
 ## 설치
